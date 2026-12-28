@@ -1,0 +1,13 @@
+**/**
+!*.gs
+!*.js
+!*.html
+!appsscript.json
+docs/**
+public/**
+.git/**
+.gitignore
+node_modules/**
+README.md
+vercel.json
+

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0c2340" />
+  <title>Survei Kepuasan Pelayanan HRGA Department — PT Indocement Tunggal Prakarsa Tbk</title>
+  <meta name="description" content="Survei kepuasan pelayanan HRGA Department (Human Resource, General Service, dan Security) PT Indocement Tunggal Prakarsa Tbk. 100% Anonim." />
+  <meta property="og:title" content="Survei Kepuasan Pelayanan HRGA Department" />
+  <meta property="og:description" content="PT Indocement Tunggal Prakarsa Tbk • Survei Anonim Skala 1–10 (~2–3 menit)" />
+  <meta property="og:type" content="website" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <header class="top-bar" id="topBar">
+      <div class="top-bar-inner">
+        <div class="top-bar-meta">
+          <div class="step-label">
+            <span class="step-dot"></span>
+            <span id="stepTitleText">Langkah 1 dari 5</span>
+          </div>
+          <div class="progress-counter" id="progressCounter">Pilih Departemen</div>
+        </div>
+        <div class="progress-segments" id="progressSegments"></div>
+      </div>
+    </header>
+
+    <main class="main-shell">
+      <div class="toast-alert" id="toastAlert" role="alert">
+        <span>&#9888;</span>
+        <span id="toastText"></span>
+      </div>
+      <div id="viewContainer"></div>
+    </main>
+
+    <footer class="bottom-bar" id="bottomBar">
+      <div class="bottom-bar-inner" id="bottomBarInner"></div>
+    </footer>
+  </div>
+
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
