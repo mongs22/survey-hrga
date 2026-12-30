@@ -1,7 +1,7 @@
 (function () {
   const SURVEY_DATA = window.SURVEY_DATA;
   const API_URL = (window.SURVEY_API_URL || '').trim();
-  const DRAFT_KEY = 'hrga_survey_draft_v3';
+  const DRAFT_KEY = 'hrga_survey_draft_v4';
 
   const STEPS = [
     { id: 'intro', label: 'Identitas', short: 'Departemen', accent: '#1d4ed8', soft: '#eff6ff', border: '#bfdbfe' },

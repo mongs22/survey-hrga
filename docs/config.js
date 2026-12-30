@@ -55,11 +55,10 @@ window.SURVEY_DATA = {
       accent: '#1d4ed8',
       accentSoft: '#eff6ff',
       accentBorder: '#bfdbfe',
-      highlightIndex: 0,
+      highlightIndex: 9,
       pageTitle: 'Human Resource (HR)',
       pageDescription: 'Geser slider atau ketuk angka 1 s.d. 10 sesuai pengalaman Anda terhadap layanan HR.',
       questions: [
-        'Seberapa puas Anda terhadap pelayanan HR secara keseluruhan?',
         'Apakah petugas HR memberikan pelayanan dengan ramah dan sopan?',
         'Apakah HR memberikan respons dengan cepat terhadap pertanyaan atau kebutuhan karyawan?',
         'Apakah informasi dan penjelasan yang diberikan HR mudah dipahami?',
@@ -68,7 +67,8 @@ window.SURVEY_DATA = {
         'Apakah HR memberikan pelayanan secara adil dan profesional?',
         'Apakah HR mudah dihubungi ketika karyawan membutuhkan bantuan?',
         'Apakah HR menjaga kerahasiaan informasi pribadi karyawan?',
-        'Apakah Anda merasa kebutuhan dan aspirasi karyawan diperhatikan oleh HR?'
+        'Apakah Anda merasa kebutuhan dan aspirasi karyawan diperhatikan oleh HR?',
+        'Seberapa puas Anda terhadap pelayanan HR secara keseluruhan?'
       ]
     },
     GS: {
