@@ -8,7 +8,7 @@
 function getStoredWebAppUrl_() {
   const props = PropertiesService.getScriptProperties();
   const saved = props.getProperty(SURVEY_CONFIG.propKeys.webAppUrl);
-  if (saved) {
+  if (saved && saved.indexOf('/dev') === -1) {
     return saved;
   }
   return SURVEY_CONFIG.defaultWebAppUrl || '';
@@ -316,14 +316,14 @@ function getFormulaSeparator_(ss) {
   return ';';
 }
 
-function setupDashboardSheet_(ss) {
+function setupDashboardSheet_(ss, forcedSep) {
   let sheet = ss.getSheetByName(SURVEY_CONFIG.sheets.dashboard);
   if (!sheet) {
     sheet = ss.insertSheet(SURVEY_CONFIG.sheets.dashboard);
   }
   sheet.clear();
 
-  const sep = getFormulaSeparator_(ss);
+  const sep = forcedSep || getFormulaSeparator_(ss);
 
   sheet.getRange('A1:D1').merge()
     .setValue('DASHBOARD RINGKASAN - SURVEI KEPUASAN PELAYANAN HRGA DEPARTMENT')
@@ -428,6 +428,15 @@ function setupDashboardSheet_(ss) {
   sheet.setColumnWidth(2, 560);
   sheet.setColumnWidth(3, 170);
   sheet.setColumnWidth(4, 210);
+
+  // Verifikasi otomatis agar bebas #ERROR! pada locale id_ID (;) maupun en_US (,)
+  if (!forcedSep) {
+    SpreadsheetApp.flush();
+    const checkVal = String(sheet.getRange('C6').getDisplayValue() || '');
+    if (checkVal.indexOf('#ERROR') === 0) {
+      setupDashboardSheet_(ss, sep === ';' ? ',' : ';');
+    }
+  }
 }
 
 function writeInfoSheet_(ss, webAppUrl) {

@@ -87,7 +87,7 @@ function onOpen() {
     .addItem('3. Lihat Link Survei', 'menuShowWebAppUrl')
     .addSeparator()
     .addItem('Reset Bersih Spreadsheet (Hapus Sheet Lama)', 'menuResetSpreadsheetBersih')
-    .toUi();
+    .addToUi();
 }
 
 /**
