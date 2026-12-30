@@ -191,19 +191,15 @@
     }
 
     function renderIntro(container, bottomInner) {
-      const deptHtml = SURVEY_DATA.departments.map(function (dept) {
-        const isSel = state.department === dept;
-        return (
-          '<button type="button" class="dept-tile' + (isSel ? ' selected' : '') + '" data-dept="' + escapeHtml(dept) + '">' +
-            '<span>' + escapeHtml(dept) + '</span>' +
-            '<span class="dept-check">&#10003;</span>' +
-          '</button>'
-        );
-      }).join('');
-
       const hrLen = SURVEY_DATA.sections.HR.questions.length;
       const gsLen = SURVEY_DATA.sections.GS.questions.length;
       const secLen = SURVEY_DATA.sections.SEC.questions.length;
+      const hasDept = !!state.department;
+
+      const triggerTextHtml = hasDept
+        ? '<span class="dept-trigger-kicker">Departemen terpilih</span>' +
+          '<span class="dept-trigger-value">' + escapeHtml(state.department) + '</span>'
+        : '<span class="dept-trigger-placeholder">Ketuk untuk memilih departemen...</span>';
 
       container.innerHTML =
         '<div class="step-view">' +
@@ -219,9 +215,19 @@
           '</section>' +
 
           '<section class="card">' +
-            '<h2 class="card-heading">Pilih Departemen Anda<span class="req-star">*</span></h2>' +
-            '<p class="card-sub">Ketuk salah satu departemen tempat Anda bekerja untuk memulai survei.</p>' +
-            '<div class="dept-grid" id="deptGrid">' + deptHtml + '</div>' +
+            '<h2 class="card-heading">Departemen Anda<span class="req-star">*</span></h2>' +
+            '<p class="card-sub">Pilih departemen tempat Anda bekerja sebelum memulai penilaian.</p>' +
+            '<button type="button" class="dept-trigger' + (hasDept ? ' has-value' : '') + '" id="deptTrigger" aria-haspopup="dialog" aria-expanded="false">' +
+              '<span class="dept-trigger-left">' +
+                '<span class="dept-trigger-icon">' +
+                  '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01"/><path d="M9 12v.01"/><path d="M9 15v.01"/></svg>' +
+                '</span>' +
+                '<span class="dept-trigger-text" id="deptTriggerText">' + triggerTextHtml + '</span>' +
+              '</span>' +
+              '<span class="dept-trigger-chevron">' +
+                '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>' +
+              '</span>' +
+            '</button>' +
           '</section>' +
 
           '<section class="card" style="padding:16px 18px;">' +
@@ -234,29 +240,113 @@
               '<div class="journey-node"><span class="journey-num">4</span><span class="journey-name">Masukan</span><span class="journey-sub">5 isian • Opsional</span></div>' +
             '</div>' +
           '</section>' +
+        '</div>' +
+
+        '<div class="sheet-overlay" id="deptSheetOverlay" role="dialog" aria-modal="true" aria-labelledby="deptSheetTitle">' +
+          '<div class="sheet-panel">' +
+            '<div class="sheet-handle"></div>' +
+            '<div class="sheet-head">' +
+              '<h3 class="sheet-title" id="deptSheetTitle">Pilih Departemen</h3>' +
+              '<button type="button" class="sheet-close" id="deptSheetClose" aria-label="Tutup">&times;</button>' +
+            '</div>' +
+            '<div class="sheet-search-wrap">' +
+              '<span class="sheet-search-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>' +
+              '<input type="search" id="deptSearchInput" class="sheet-search-input" placeholder="Cari departemen (mis. Produksi, QC)..." autocomplete="off" />' +
+            '</div>' +
+            '<div class="sheet-list" id="deptSheetList"></div>' +
+          '</div>' +
         '</div>';
 
       bottomInner.innerHTML =
         '<button type="button" class="btn btn-next" id="btnStart">Mulai Penilaian: Human Resource (HR) &rarr;</button>';
 
-      container.querySelectorAll('.dept-tile').forEach(function (tile) {
-        tile.addEventListener('click', function () {
-          state.department = tile.getAttribute('data-dept');
-          saveDraft();
-          container.querySelectorAll('.dept-tile').forEach(function (t) {
-            t.classList.toggle('selected', t === tile);
-          });
-          showToast('');
-          updateTopProgress();
+      const trigger = document.getElementById('deptTrigger');
+      const triggerText = document.getElementById('deptTriggerText');
+      const overlay = document.getElementById('deptSheetOverlay');
+      const closeBtn = document.getElementById('deptSheetClose');
+      const searchInput = document.getElementById('deptSearchInput');
+      const listEl = document.getElementById('deptSheetList');
+
+      function renderDeptOptions(query) {
+        const q = String(query || '').trim().toLowerCase();
+        const filtered = SURVEY_DATA.departments.filter(function (dept) {
+          return !q || dept.toLowerCase().indexOf(q) !== -1;
         });
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = '<div class="sheet-empty">Departemen "' + escapeHtml(query) + '" tidak ditemukan.</div>';
+          return;
+        }
+
+        listEl.innerHTML = filtered.map(function (dept) {
+          const isSel = state.department === dept;
+          return (
+            '<button type="button" class="sheet-option' + (isSel ? ' selected' : '') + '" data-dept="' + escapeHtml(dept) + '">' +
+              '<span>' + escapeHtml(dept) + '</span>' +
+              '<span class="sheet-opt-check">&#10003;</span>' +
+            '</button>'
+          );
+        }).join('');
+
+        listEl.querySelectorAll('.sheet-option').forEach(function (optBtn) {
+          optBtn.addEventListener('click', function () {
+            state.department = optBtn.getAttribute('data-dept');
+            saveDraft();
+            trigger.classList.add('has-value');
+            trigger.classList.remove('has-error');
+            triggerText.innerHTML =
+              '<span class="dept-trigger-kicker">Departemen terpilih</span>' +
+              '<span class="dept-trigger-value">' + escapeHtml(state.department) + '</span>';
+            showToast('');
+            updateTopProgress();
+            closeSheet();
+          });
+        });
+      }
+
+      function openSheet() {
+        searchInput.value = '';
+        renderDeptOptions('');
+        overlay.classList.add('open');
+        trigger.classList.add('is-open');
+        trigger.setAttribute('aria-expanded', 'true');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeSheet() {
+        overlay.classList.remove('open');
+        trigger.classList.remove('is-open');
+        trigger.setAttribute('aria-expanded', 'false');
+        document.body.style.overflow = '';
+      }
+
+      trigger.addEventListener('click', openSheet);
+      closeBtn.addEventListener('click', closeSheet);
+      overlay.addEventListener('click', function (e) {
+        if (e.target === overlay) closeSheet();
       });
+      searchInput.addEventListener('input', function () {
+        renderDeptOptions(searchInput.value);
+      });
+
+      function onEscKey(e) {
+        if (e.key === 'Escape' && overlay.classList.contains('open')) {
+          closeSheet();
+        }
+      }
+      document.addEventListener('keydown', onEscKey);
 
       document.getElementById('btnStart').addEventListener('click', function () {
         if (!state.department) {
           showToast('Silakan pilih Departemen Anda terlebih dahulu.');
-          document.getElementById('deptGrid').scrollIntoView({ behavior: 'smooth', block: 'center' });
+          trigger.classList.remove('has-error');
+          void trigger.offsetWidth;
+          trigger.classList.add('has-error');
+          trigger.scrollIntoView({ behavior: 'smooth', block: 'center' });
           return;
         }
+        document.removeEventListener('keydown', onEscKey);
+        document.body.style.overflow = '';
         state.stepIdx = 1;
         saveDraft();
         render();
