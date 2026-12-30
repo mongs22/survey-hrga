@@ -1,6 +1,8 @@
 /**
- * Penyimpanan respon Web App ke Google Spreadsheet & pembaruan Dashboard.
- * Seluruh 3 section (HR, GS, Security) wajib diisi penuh oleh setiap responden.
+ * Penyimpanan respon Web App / REST API ke Google Spreadsheet & pembaruan Dashboard.
+ * - Seluruh 3 section (HR: 10, GS: 10, Security: 10) wajib diisi penuh oleh setiap responden.
+ * - Formula Dashboard menggunakan pemisah argumen titik koma (;) agar kompatibel 100%
+ *   dengan Google Sheets format lokal Indonesia (id_ID) maupun internasional.
  */
 
 function getStoredWebAppUrl_() {
@@ -9,20 +11,11 @@ function getStoredWebAppUrl_() {
   if (saved) {
     return saved;
   }
-  try {
-    const activeUrl = ScriptApp.getService().getUrl();
-    if (activeUrl) {
-      return activeUrl;
-    }
-  } catch (err) {
-    // Abaikan jika dipanggil dari konteks non-webapp
-  }
   return SURVEY_CONFIG.defaultWebAppUrl || '';
 }
 
 /**
  * Menyiapkan/memperbarui header & dashboard tanpa menghapus data respon yang sudah ada.
- * Juga membersihkan trigger lama serta sheet metadata Google Form lama.
  */
 function setupAllSheets_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -31,7 +24,7 @@ function setupAllSheets_() {
   }
 
   cleanupLegacyFormTriggers_();
-  ensureReportSheets_(ss);
+  ensureReportSheets_(ss, true);
   writeInfoSheet_(ss, getStoredWebAppUrl_());
   cleanupLegacySheets_(ss, false);
   orderWorkbookSheets_(ss);
@@ -39,11 +32,7 @@ function setupAllSheets_() {
 }
 
 /**
- * Reset bersih seluruh Spreadsheet ke struktur Web App terbaru:
- * - Menghapus sheet lama bekas Google Form (Info & Link Form, Rekap_GS, Sheet1, Form Responses*).
- * - Menghapus seluruh baris lama & mereset ulang header + Dashboard Web App.
- * - Jika ada sheet "Form Responses" yang masih terkunci tautan Google Form lama,
- *   sheet tersebut otomatis disembunyikan dan dilaporkan di hasil.
+ * Reset bersih seluruh Spreadsheet ke struktur terbaru (10 HR + 10 GS + 10 Security).
  *
  * @return {Object} Ringkasan hasil reset.
  */
@@ -61,7 +50,6 @@ function resetSpreadsheetForWebApp_() {
   props.deleteProperty('HRGA_SURVEY_FORM_PUBLISHED_URL');
   props.deleteProperty('HRGA_SURVEY_REQUIRE_LOGIN_WARNING');
 
-  // Bersihkan isi & format sheet laporan utama agar mulai dari nol dengan struktur Web App
   const reportSheetNames = [
     SURVEY_CONFIG.sheets.summaryAll,
     SURVEY_CONFIG.sheets.hr,
@@ -75,7 +63,7 @@ function resetSpreadsheetForWebApp_() {
     }
   });
 
-  ensureReportSheets_(ss);
+  ensureReportSheets_(ss, true);
   writeInfoSheet_(ss, getStoredWebAppUrl_());
   const cleanupInfo = cleanupLegacySheets_(ss, true);
   orderWorkbookSheets_(ss);
@@ -84,9 +72,6 @@ function resetSpreadsheetForWebApp_() {
   return cleanupInfo;
 }
 
-/**
- * Menghapus trigger onFormSubmit lama bekas versi Google Form.
- */
 function cleanupLegacyFormTriggers_() {
   try {
     const triggers = ScriptApp.getProjectTriggers();
@@ -103,7 +88,7 @@ function cleanupLegacyFormTriggers_() {
 /**
  * Memvalidasi dan menyimpan 1 respon survei lengkap (HR + GS + Security + Masukan Terbuka).
  *
- * @param {Object} payload Data respon dari client Web App.
+ * @param {Object} payload Data respon dari client.
  * @return {Object} Status penyimpanan beserta submissionId dan ringkasan rata-rata.
  */
 function saveSurveySubmission_(payload) {
@@ -132,19 +117,13 @@ function saveSurveySubmission_(payload) {
     let sum = 0;
 
     for (let i = 0; i < def.questions.length; i++) {
-      const val = validateScaleValue_(inputScores[i], def.shortName + ' - ' + def.questions[i]);
+      const val = validateScaleValue_(inputScores[i], def.shortName + ' #' + (i + 1) + ' - ' + def.questions[i]);
       scores.push(val);
       sum += val;
     }
 
-    const overall = validateScaleValue_(inputSec.overall, def.shortName + ' - ' + def.overallQuestion);
-    sum += overall;
-
-    sections[secKey] = {
-      scores: scores,
-      overall: overall
-    };
-    averages[secKey] = Number((sum / (def.questions.length + 1)).toFixed(1));
+    sections[secKey] = { scores: scores };
+    averages[secKey] = Number((sum / def.questions.length).toFixed(1));
   });
 
   const rawFeedback = payload.feedback || {};
@@ -167,7 +146,7 @@ function saveSurveySubmission_(payload) {
   lock.waitLock(30000);
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
-    ensureReportSheets_(ss);
+    ensureReportSheets_(ss, false);
     appendSubmissionRows_(ss, parsed);
     SpreadsheetApp.flush();
   } finally {
@@ -204,11 +183,9 @@ function buildSummaryRow_(parsed) {
   ];
 
   ALL_SECTION_KEYS.forEach(function (secKey) {
-    const secData = parsed.sections[secKey];
-    secData.scores.forEach(function (s) {
+    parsed.sections[secKey].scores.forEach(function (s) {
       row.push(s);
     });
-    row.push(secData.overall);
   });
 
   SURVEY_CONFIG.openFeedback.questions.forEach(function (q) {
@@ -220,16 +197,14 @@ function buildSummaryRow_(parsed) {
 }
 
 function buildSectionRow_(parsed, secKey, improveFeedbackId) {
-  const secData = parsed.sections[secKey];
   const row = [
     parsed.timestamp,
     parsed.department
   ];
 
-  secData.scores.forEach(function (s) {
+  parsed.sections[secKey].scores.forEach(function (s) {
     row.push(s);
   });
-  row.push(secData.overall);
   row.push(parsed.feedback.keep_good);
   row.push(parsed.feedback[improveFeedbackId]);
   row.push(parsed.feedback.other_suggestion);
@@ -237,12 +212,22 @@ function buildSectionRow_(parsed, secKey, improveFeedbackId) {
   return row;
 }
 
-function ensureReportSheets_(ss) {
+function ensureReportSheets_(ss, forceRebuildDashboard) {
+  const props = PropertiesService.getScriptProperties();
+  const currentSchema = props.getProperty(SURVEY_CONFIG.propKeys.schemaVersion);
+  const schemaChanged = currentSchema !== SURVEY_CONFIG.schemaVersion;
+
   setupSummaryAllSheet_(ss);
   setupSectionSheet_(ss, SURVEY_CONFIG.sheets.hr, 'HR', 'Apa 1 hal yang paling perlu diperbaiki dari HR?');
   setupSectionSheet_(ss, SURVEY_CONFIG.sheets.gs, 'GS', 'Apa 1 hal yang paling perlu diperbaiki dari General Service (GS)?');
   setupSectionSheet_(ss, SURVEY_CONFIG.sheets.sec, 'SEC', 'Apa 1 hal yang paling perlu diperbaiki dari Security?');
-  setupDashboardSheet_(ss);
+
+  const dashSheet = ss.getSheetByName(SURVEY_CONFIG.sheets.dashboard);
+  if (forceRebuildDashboard || schemaChanged || !dashSheet || dashSheet.getLastRow() === 0) {
+    setupDashboardSheet_(ss);
+    writeInfoSheet_(ss, getStoredWebAppUrl_());
+    props.setProperty(SURVEY_CONFIG.propKeys.schemaVersion, SURVEY_CONFIG.schemaVersion);
+  }
 }
 
 function setupSummaryAllSheet_(ss) {
@@ -252,7 +237,6 @@ function setupSummaryAllSheet_(ss) {
     def.questions.forEach(function (q) {
       headers.push('[' + def.shortName + '] ' + q);
     });
-    headers.push('[' + def.shortName + '] ' + def.overallQuestion + ' (1-10)');
   });
 
   SURVEY_CONFIG.openFeedback.questions.forEach(function (q) {
@@ -268,7 +252,6 @@ function setupSectionSheet_(ss, sheetName, secKey, improveHeader) {
   const headers = ['Timestamp', 'Departemen']
     .concat(def.questions)
     .concat([
-      def.overallQuestion + ' (1-10)',
       'Hal yang Sudah Baik (HR, GS, Security)',
       improveHeader,
       'Saran Lain untuk Perusahaan',
@@ -316,12 +299,31 @@ function ensureHeaderSheet_(ss, sheetName, headers, headerBg) {
   }
 }
 
+/**
+ * Mengembalikan pemisah argumen formula yang aman untuk locale Spreadsheet.
+ * Pemisah ';' kompatibel dengan locale Indonesia (id_ID) dan semua locale titik-koma,
+ * sekaligus diterima oleh Google Sheets locale lainnya.
+ */
+function getFormulaSeparator_(ss) {
+  try {
+    const locale = String(ss.getSpreadsheetLocale() || '').toLowerCase();
+    if (locale.indexOf('en_us') === 0 || locale.indexOf('en_gb') === 0) {
+      return ';';
+    }
+  } catch (err) {
+    // fallback ke ';'
+  }
+  return ';';
+}
+
 function setupDashboardSheet_(ss) {
   let sheet = ss.getSheetByName(SURVEY_CONFIG.sheets.dashboard);
   if (!sheet) {
     sheet = ss.insertSheet(SURVEY_CONFIG.sheets.dashboard);
   }
   sheet.clear();
+
+  const sep = getFormulaSeparator_(ss);
 
   sheet.getRange('A1:D1').merge()
     .setValue('DASHBOARD RINGKASAN - SURVEI KEPUASAN PELAYANAN HRGA DEPARTMENT')
@@ -333,25 +335,25 @@ function setupDashboardSheet_(ss) {
   sheet.setRowHeight(1, 34);
 
   sheet.getRange('A2:D2').merge()
-    .setValue('Skala penilaian: 1 (Sangat Tidak Puas) s.d. 10 (Sangat Puas). Seluruh 3 section (HR, GS, Security) wajib dinilai oleh setiap responden.')
+    .setValue('Skala penilaian: 1 (Sangat Tidak Puas) s.d. 10 (Sangat Puas). Seluruh 3 section (HR: 10, GS: 10, Security: 10) wajib dinilai oleh setiap responden.')
     .setFontStyle('italic')
     .setFontColor('#444444');
 
   // Tabel 1: Ringkasan per Section
   sheet.getRange('A4:D4')
-    .setValues([['Ringkasan Section', 'Jumlah Responden', 'Rata-rata Kepuasan Keseluruhan (1-10)', 'Sheet Sumber']])
+    .setValues([['Ringkasan Section', 'Jumlah Responden', 'Rata-rata Skor Indikator (1-10)', 'Sheet Sumber']])
     .setFontWeight('bold')
     .setBackground('#D9E1F2');
 
-  const hrOverallCol = colToLetter_(2 + SECTION_DEFS.HR.questions.length + 1);
-  const gsOverallCol = colToLetter_(2 + SECTION_DEFS.GS.questions.length + 1);
-  const secOverallCol = colToLetter_(2 + SECTION_DEFS.SEC.questions.length + 1);
+  const hrLastCol = colToLetter_(2 + SECTION_DEFS.HR.questions.length);
+  const gsLastCol = colToLetter_(2 + SECTION_DEFS.GS.questions.length);
+  const secLastCol = colToLetter_(2 + SECTION_DEFS.SEC.questions.length);
 
   const summaryTable = [
     ['Total Seluruh Responden', '=COUNTA(' + SURVEY_CONFIG.sheets.summaryAll + '!A2:A)', '-', SURVEY_CONFIG.sheets.summaryAll],
-    ['Human Resource (HR)', '=COUNTA(' + SURVEY_CONFIG.sheets.hr + '!A2:A)', '=IFERROR(AVERAGE(' + SURVEY_CONFIG.sheets.hr + '!' + hrOverallCol + '2:' + hrOverallCol + '), "-")', SURVEY_CONFIG.sheets.hr],
-    ['General Service (GS)', '=COUNTA(' + SURVEY_CONFIG.sheets.gs + '!A2:A)', '=IFERROR(AVERAGE(' + SURVEY_CONFIG.sheets.gs + '!' + gsOverallCol + '2:' + gsOverallCol + '), "-")', SURVEY_CONFIG.sheets.gs],
-    ['Security', '=COUNTA(' + SURVEY_CONFIG.sheets.sec + '!A2:A)', '=IFERROR(AVERAGE(' + SURVEY_CONFIG.sheets.sec + '!' + secOverallCol + '2:' + secOverallCol + '), "-")', SURVEY_CONFIG.sheets.sec]
+    ['Human Resource (HR)', '=COUNTA(' + SURVEY_CONFIG.sheets.hr + '!A2:A)', '=IFERROR(AVERAGE(' + SURVEY_CONFIG.sheets.hr + '!C2:' + hrLastCol + ')' + sep + ' "-")', SURVEY_CONFIG.sheets.hr],
+    ['General Service (GS)', '=COUNTA(' + SURVEY_CONFIG.sheets.gs + '!A2:A)', '=IFERROR(AVERAGE(' + SURVEY_CONFIG.sheets.gs + '!C2:' + gsLastCol + ')' + sep + ' "-")', SURVEY_CONFIG.sheets.gs],
+    ['Security', '=COUNTA(' + SURVEY_CONFIG.sheets.sec + '!A2:A)', '=IFERROR(AVERAGE(' + SURVEY_CONFIG.sheets.sec + '!C2:' + secLastCol + ')' + sep + ' "-")', SURVEY_CONFIG.sheets.sec]
   ];
   sheet.getRange(5, 1, summaryTable.length, 4).setValues(summaryTable);
   sheet.getRange(6, 3, 3, 1).setNumberFormat('0.00');
@@ -381,15 +383,14 @@ function setupDashboardSheet_(ss) {
       .setBackground('#D9E1F2');
     currentRow++;
 
-    const allItems = def.questions.concat([def.overallQuestion]);
-    const rowsData = allItems.map(function (qText, idx) {
+    const rowsData = def.questions.map(function (qText, idx) {
       const colLetter = colToLetter_(3 + idx);
       const rangeRef = srcSheet + '!' + colLetter + '2:' + colLetter;
       return [
         idx + 1,
         qText,
         '=COUNT(' + rangeRef + ')',
-        '=IFERROR(AVERAGE(' + rangeRef + '), "-")'
+        '=IFERROR(AVERAGE(' + rangeRef + ')' + sep + ' "-")'
       ];
     });
 
@@ -416,15 +417,15 @@ function setupDashboardSheet_(ss) {
     return [
       idx + 1,
       dept,
-      '=COUNTIF(' + SURVEY_CONFIG.sheets.summaryAll + '!B2:B, "' + dept + '")',
-      '=IFERROR(C' + (currentRow + idx) + '/$B$5, 0)'
+      '=COUNTIF(' + SURVEY_CONFIG.sheets.summaryAll + '!B2:B' + sep + ' "' + dept + '")',
+      '=IFERROR(C' + (currentRow + idx) + '/$B$5' + sep + ' 0)'
     ];
   });
   sheet.getRange(currentRow, 1, deptRows.length, 4).setValues(deptRows);
   sheet.getRange(currentRow, 4, deptRows.length, 1).setNumberFormat('0.0%');
 
   sheet.setColumnWidth(1, 55);
-  sheet.setColumnWidth(2, 540);
+  sheet.setColumnWidth(2, 560);
   sheet.setColumnWidth(3, 170);
   sheet.setColumnWidth(4, 210);
 }
@@ -437,16 +438,16 @@ function writeInfoSheet_(ss, webAppUrl) {
   sheet.clear();
 
   const rows = [
-    ['INFORMASI WEB APP SURVEI HRGA DEPARTMENT', ''],
+    ['INFORMASI SURVEI HRGA DEPARTMENT', ''],
     ['Terakhir Diperbarui', new Date()],
-    ['Link Survei Web App (Bagikan ke Responden)', webAppUrl || '(Belum di-deploy)'],
+    ['Link Survei (GitHub Pages - Bagikan ke Responden)', webAppUrl || 'https://mongs22.github.io/survey-hrga/'],
     ['Link Spreadsheet', ss.getUrl()],
     ['', ''],
     ['CATATAN PENGGUNAAN', ''],
-    ['1. Responden wajib mengisi seluruh 3 section (HR, GS, Security) secara berurutan dengan skala slider 1-10.', ''],
+    ['1. Responden wajib mengisi seluruh 3 section (HR: 10, GS: 10, Security: 10) dengan skala slider 1-10.', ''],
     ['2. Jawaban langsung tersimpan ke "Rekap_Responden", "Rekap_HR", "Rekap_GS", dan "Rekap_Security".', ''],
-    ['3. Ringkasan nilai dan partisipasi departemen otomatis terhitung di "Ringkasan_Dashboard".', ''],
-    ['4. Jika ingin membersihkan ulang seluruh sheet lama, jalankan menu "Survei HRGA > Reset Bersih Spreadsheet".', '']
+    ['3. Ringkasan nilai dan partisipasi departemen otomatis terhitung di "Ringkasan_Dashboard" (format lokal Indonesia ;).', ''],
+    ['4. Jalankan menu "Survei HRGA > Reset Bersih Spreadsheet" jika ingin mengosongkan data uji coba.', '']
   ];
 
   sheet.getRange(1, 1, rows.length, 2).setValues(rows);
@@ -459,17 +460,10 @@ function writeInfoSheet_(ss, webAppUrl) {
     .setFontWeight('bold')
     .setBackground('#D9E1F2');
   sheet.getRange('A2:A4').setFontWeight('bold');
-  sheet.setColumnWidth(1, 300);
+  sheet.setColumnWidth(1, 320);
   sheet.setColumnWidth(2, 620);
 }
 
-/**
- * Menghapus (atau menyembunyikan jika terkunci tautan Google Form) sheet-sheet lama.
- *
- * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} ss
- * @param {boolean} forceRemoveAll Jika true, hapus semua sheet di luar 6 sheet Web App.
- * @return {{deleted: string[], hiddenLinkedForms: string[]}}
- */
 function cleanupLegacySheets_(ss, forceRemoveAll) {
   const keepSet = {};
   Object.keys(SURVEY_CONFIG.sheets).forEach(function (k) {
@@ -502,8 +496,6 @@ function cleanupLegacySheets_(ss, forceRemoveAll) {
       ss.deleteSheet(sh);
       deleted.push(name);
     } catch (err) {
-      // Sheet "Form Responses" yang masih terhubung ke Google Form lama tidak bisa dihapus sebelum di-unlink.
-      // Sembunyikan sheet agar tampilan Spreadsheet bersih.
       try {
         sh.hideSheet();
         hiddenLinkedForms.push(name);

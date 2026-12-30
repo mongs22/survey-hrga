@@ -1,15 +1,16 @@
 /**
  * Konfigurasi Survei Kepuasan Pelayanan HRGA Department
- * PT Indocement Tunggal Prakarsa Tbk (Web App + Google Sheets)
+ * PT Indocement Tunggal Prakarsa Tbk (GitHub Pages + Apps Script API + Google Sheets)
  */
 
 const SURVEY_CONFIG = {
+  schemaVersion: 'v3_10q_id_semi',
   formTitle: 'Survei Kepuasan Pelayanan HRGA Department',
   companyName: 'PT Indocement Tunggal Prakarsa Tbk',
   formDescription: [
     'Yth. Bapak/Ibu Karyawan PT Indocement Tunggal Prakarsa Tbk,',
     'Dalam rangka meningkatkan kualitas pelayanan HRGA Department, kami mohon kesediaan Bapak/Ibu untuk menilai seluruh layanan kami secara berurutan: Human Resource (HR), General Service (GS), dan Security, dilanjutkan dengan masukan terbuka.',
-    'Survei ini 100% anonim dan hanya membutuhkan waktu sekitar 2–3 menit. Seluruh masukan Anda menjadi bahan evaluasi untuk pelayanan yang lebih baik.'
+    'Survei ini 100% anonim dan hanya membutuhkan waktu sekitar 3 menit. Seluruh masukan Anda menjadi bahan evaluasi untuk pelayanan yang lebih baik.'
   ],
   confirmationMessage: 'Terima kasih atas waktu dan partisipasi Bapak/Ibu. Seluruh penilaian dan masukan anonim Anda telah tersimpan untuk evaluasi peningkatan kualitas pelayanan HRGA Department.',
   departments: [
@@ -69,7 +70,8 @@ const SURVEY_CONFIG = {
     info: 'Info & Link Survei'
   },
   propKeys: {
-    webAppUrl: 'HRGA_WEBAPP_URL'
+    webAppUrl: 'HRGA_WEBAPP_URL',
+    schemaVersion: 'HRGA_SCHEMA_VERSION'
   },
   defaultWebAppUrl: 'https://mongs22.github.io/survey-hrga/'
 };
@@ -83,18 +85,21 @@ const SECTION_DEFS = {
     accent: '#1d4ed8',
     accentSoft: '#eff6ff',
     accentBorder: '#bfdbfe',
+    highlightIndex: 0,
     pageTitle: 'Human Resource (HR)',
     pageDescription: 'Geser slider atau ketuk angka 1 s.d. 10 sesuai pengalaman Anda terhadap layanan HR.',
     questions: [
-      'HR mudah dihubungi dan cepat merespons',
-      'Proses cuti, izin, dan administrasi karyawan mudah dan cepat',
-      'Informasi dari HR jelas (contoh: peraturan, BPJS, jadwal)',
-      'Slip gaji tepat waktu, akurat, dan mudah dipahami',
-      'Petugas HR ramah, mau mendengarkan, dan adil ke semua karyawan',
-      'Keluhan karyawan ditindaklanjuti sampai selesai',
-      'Pelatihan dan kegiatan karyawan dari HR bermanfaat dan menarik'
-    ],
-    overallQuestion: 'Secara keseluruhan, kepuasan saya terhadap HR'
+      'Seberapa puas Anda terhadap pelayanan HR secara keseluruhan?',
+      'Apakah petugas HR memberikan pelayanan dengan ramah dan sopan?',
+      'Apakah HR memberikan respons dengan cepat terhadap pertanyaan atau kebutuhan karyawan?',
+      'Apakah informasi dan penjelasan yang diberikan HR mudah dipahami?',
+      'Apakah HR memberikan solusi yang tepat atas permasalahan karyawan?',
+      'Apakah proses administrasi HR berjalan dengan mudah dan cepat?',
+      'Apakah HR memberikan pelayanan secara adil dan profesional?',
+      'Apakah HR mudah dihubungi ketika karyawan membutuhkan bantuan?',
+      'Apakah HR menjaga kerahasiaan informasi pribadi karyawan?',
+      'Apakah Anda merasa kebutuhan dan aspirasi karyawan diperhatikan oleh HR?'
+    ]
   },
   GS: {
     key: 'GS',
@@ -104,18 +109,21 @@ const SECTION_DEFS = {
     accent: '#0f766e',
     accentSoft: '#f0fdfa',
     accentBorder: '#99f6e4',
+    highlightIndex: 9,
     pageTitle: 'General Service (GS)',
     pageDescription: 'Geser slider atau ketuk angka 1 s.d. 10 sesuai pengalaman Anda terhadap fasilitas & layanan GS.',
     questions: [
-      'Kebersihan area kerja, toilet, dan pantry terjaga dengan baik',
-      'Fasilitas umum berfungsi baik (contoh: air minum, AC, lampu, tempat parkir)',
+      'Kebersihan area umum terjaga dengan baik (seperti: jalan utama, taman, dan saluran air)',
+      'Fasilitas umum berfungsi dengan baik (pengantaran air minum, toilet umum, PJU, dan area parkir)',
       'Permintaan perbaikan fasilitas ditangani dengan cepat',
-      'Layanan kantin / katering memuaskan (rasa, kebersihan, dan antrean)',
-      'Layanan transportasi / kendaraan operasional memuaskan',
-      'Pengadaan ATK, seragam, dan perlengkapan kerja tepat waktu',
-      'Petugas GS ramah dan sigap saat dimintai bantuan'
-    ],
-    overallQuestion: 'Secara keseluruhan, kepuasan saya terhadap General Service (GS)'
+      'Layanan kantin / katering memuaskan (rasa, kebersihan, dan pilihan menu utama/menu spesial)',
+      'Layanan transportasi / kendaraan operasional dalam kondisi layak & bersih serta driver sopan',
+      'Pengadaan kebutuhan kerja dapat terakomodasi dengan baik dan memuaskan (seperti: permintaan ATK, pengadaan seragam, dan kebutuhan peralatan housekeeping)',
+      'Petugas GS ramah dan sigap saat dimintai bantuan',
+      'Penyelenggaraan event besar perusahaan (seperti HUT perusahaan, perayaan hari besar, dan acara korporat) berjalan tertib, meriah, dan memuaskan',
+      'Program wisata / rekreasi / liburan karyawan direncanakan dengan baik, terorganisasi, dan menyenangkan',
+      'Secara keseluruhan, kepuasan saya terhadap General Service (GS)'
+    ]
   },
   SEC: {
     key: 'SEC',
@@ -125,18 +133,21 @@ const SECTION_DEFS = {
     accent: '#4338ca',
     accentSoft: '#eef2ff',
     accentBorder: '#c7d2fe',
+    highlightIndex: -1,
     pageTitle: 'Security',
     pageDescription: 'Geser slider atau ketuk angka 1 s.d. 10 sesuai pengalaman Anda terhadap keamanan & petugas Security.',
     questions: [
       'Petugas Security ramah dan sopan saat bertugas',
-      'Pemeriksaan di gerbang masuk / keluar berjalan tertib dan tidak bertele-tele',
-      'Area parkir dan lingkungan perusahaan terasa aman',
-      'Security sigap membantu saat ada kejadian / keadaan darurat',
-      'Aturan keamanan diterapkan adil ke semua orang, termasuk tamu dan atasan',
-      'Patroli Security terlihat rutin di area kerja saya',
-      'Saya merasa aman menitipkan barang / kendaraan di perusahaan'
-    ],
-    overallQuestion: 'Secara keseluruhan, kepuasan saya terhadap Security'
+      'Petugas Security terlihat profesional dan disiplin',
+      'Saya merasa aman bekerja dan parkir di perusahaan',
+      'Pemeriksaan di gerbang tertib, cepat, dan tidak bertele-tele',
+      'Security cepat datang dan membantu saat ada kejadian (insiden, kecelakaan, keributan, atau kehilangan)',
+      'Security rutin terlihat di area kerja saya',
+      'Aturan keamanan diterapkan adil ke semua orang',
+      'Security memberikan arahan dengan jelas saat saya bertanya',
+      'Proses lapor barang hilang mudah dan ditindaklanjuti',
+      'Security paham prosedur kebakaran, evakuasi, dan P3K dasar'
+    ]
   }
 };
 

@@ -1,7 +1,7 @@
 (function () {
   const SURVEY_DATA = window.SURVEY_DATA;
   const API_URL = (window.SURVEY_API_URL || '').trim();
-  const DRAFT_KEY = 'hrga_survey_draft_v2';
+  const DRAFT_KEY = 'hrga_survey_draft_v3';
 
   const STEPS = [
     { id: 'intro', label: 'Identitas', short: 'Departemen', accent: '#1d4ed8', soft: '#eff6ff', border: '#bfdbfe' },
@@ -22,9 +22,9 @@
     stepIdx: 0,
     department: '',
     answers: {
-      HR: { scores: new Array(SURVEY_DATA.sections.HR.questions.length).fill(null), overall: null },
-      GS: { scores: new Array(SURVEY_DATA.sections.GS.questions.length).fill(null), overall: null },
-      SEC: { scores: new Array(SURVEY_DATA.sections.SEC.questions.length).fill(null), overall: null }
+      HR: { scores: new Array(SURVEY_DATA.sections.HR.questions.length).fill(null) },
+      GS: { scores: new Array(SURVEY_DATA.sections.GS.questions.length).fill(null) },
+      SEC: { scores: new Array(SURVEY_DATA.sections.SEC.questions.length).fill(null) }
     },
     feedback: {},
     isSubmitting: false,
@@ -59,14 +59,8 @@
         }
         SURVEY_DATA.sectionOrder.forEach(function (k) {
           const len = SURVEY_DATA.sections[k].questions.length;
-          if (parsed.answers && parsed.answers[k]) {
-            const s = parsed.answers[k].scores;
-            if (Array.isArray(s) && s.length === len) {
-              state.answers[k].scores = s;
-            }
-            if (parsed.answers[k].overall !== undefined) {
-              state.answers[k].overall = parsed.answers[k].overall;
-            }
+          if (parsed.answers && parsed.answers[k] && Array.isArray(parsed.answers[k].scores) && parsed.answers[k].scores.length === len) {
+            state.answers[k].scores = parsed.answers[k].scores;
           }
         });
         if (parsed.feedback && typeof parsed.feedback === 'object') {
@@ -109,10 +103,9 @@
   }
 
   function countSectionAnswered(secKey) {
-    const ans = state.answers[secKey];
-    let filled = ans.scores.filter(function (v) { return v !== null && v !== undefined; }).length;
-    if (ans.overall !== null && ans.overall !== undefined) filled++;
-    return { filled: filled, total: ans.scores.length + 1 };
+    const scores = state.answers[secKey].scores;
+    const filled = scores.filter(function (v) { return v !== null && v !== undefined; }).length;
+    return { filled: filled, total: scores.length };
   }
 
   function isSectionComplete(secKey) {
@@ -123,8 +116,7 @@
   function computeLocalAverages() {
     const out = {};
     SURVEY_DATA.sectionOrder.forEach(function (k) {
-      const a = state.answers[k];
-      const all = a.scores.concat([a.overall]).map(Number);
+      const all = state.answers[k].scores.map(Number);
       const sum = all.reduce(function (acc, v) { return acc + v; }, 0);
       out[k] = Number((sum / all.length).toFixed(1));
     });
@@ -220,6 +212,10 @@
       );
     }).join('');
 
+    const hrLen = SURVEY_DATA.sections.HR.questions.length;
+    const gsLen = SURVEY_DATA.sections.GS.questions.length;
+    const secLen = SURVEY_DATA.sections.SEC.questions.length;
+
     container.innerHTML =
       '<div class="step-view">' +
         '<section class="hero-banner">' +
@@ -228,7 +224,7 @@
           '<p class="hero-desc">' + escapeHtml(SURVEY_DATA.formDescription[1]) + '</p>' +
           '<div class="hero-pills">' +
             '<span class="hero-pill">&#128274; 100% Anonim</span>' +
-            '<span class="hero-pill">&#9201; ~2–3 Menit</span>' +
+            '<span class="hero-pill">&#9201; ~3 Menit</span>' +
             '<span class="hero-pill">&#128203; 3 Section Wajib (Skala 1–10)</span>' +
           '</div>' +
         '</section>' +
@@ -243,9 +239,9 @@
           '<h3 class="card-heading" style="font-size:14.5px;">Alur Pengisian Survei</h3>' +
           '<p class="card-sub" style="margin-bottom:0;">Seluruh bagian penilaian diisi berurutan agar evaluasi HRGA menyeluruh:</p>' +
           '<div class="journey-strip">' +
-            '<div class="journey-node"><span class="journey-num">1</span><span class="journey-name">HR</span><span class="journey-sub">8 slider • Wajib</span></div>' +
-            '<div class="journey-node"><span class="journey-num">2</span><span class="journey-name">GS</span><span class="journey-sub">8 slider • Wajib</span></div>' +
-            '<div class="journey-node"><span class="journey-num">3</span><span class="journey-name">Security</span><span class="journey-sub">8 slider • Wajib</span></div>' +
+            '<div class="journey-node"><span class="journey-num">1</span><span class="journey-name">HR</span><span class="journey-sub">' + hrLen + ' slider • Wajib</span></div>' +
+            '<div class="journey-node"><span class="journey-num">2</span><span class="journey-name">GS</span><span class="journey-sub">' + gsLen + ' slider • Wajib</span></div>' +
+            '<div class="journey-node"><span class="journey-num">3</span><span class="journey-name">Security</span><span class="journey-sub">' + secLen + ' slider • Wajib</span></div>' +
             '<div class="journey-node"><span class="journey-num">4</span><span class="journey-name">Masukan</span><span class="journey-sub">5 isian • Opsional</span></div>' +
           '</div>' +
         '</section>' +
@@ -290,16 +286,15 @@
       ticksHtml += '<button type="button" class="tick-btn' + (val === n ? ' active' : '') + '" data-val="' + n + '">' + n + '</button>';
     }
 
-    const cardClasses = 'q-card' + (opts.isOverall ? ' overall-card' : '') + (answered ? ' is-answered' : '');
-    const numBadge = opts.isOverall ? '&#9733;' : String(opts.index + 1);
+    const cardClasses = 'q-card' + (opts.isHighlighted ? ' overall-card' : '') + (answered ? ' is-answered' : '');
 
     return (
-      '<div class="' + cardClasses + '" data-qtype="' + opts.type + '" data-qidx="' + opts.index + '">' +
+      '<div class="' + cardClasses + '" data-qidx="' + opts.index + '">' +
         '<div class="q-top">' +
           '<div class="q-title-wrap">' +
-            '<span class="q-num">' + numBadge + '</span>' +
+            '<span class="q-num">' + String(opts.index + 1) + '</span>' +
             '<div class="q-label">' +
-              (opts.isOverall ? '<div class="q-overall-tag">Penilaian Keseluruhan</div>' : '') +
+              (opts.isHighlighted ? '<div class="q-overall-tag">Penilaian Keseluruhan</div>' : '') +
               escapeHtml(opts.label) + '<span class="req-star">*</span>' +
             '</div>' +
           '</div>' +
@@ -325,23 +320,14 @@
     const def = SURVEY_DATA.sections[secKey];
     const secAns = state.answers[secKey];
 
-    let cardsHtml = def.questions.map(function (qText, idx) {
+    const cardsHtml = def.questions.map(function (qText, idx) {
       return buildSliderCard({
-        type: 'aspect',
         index: idx,
         label: qText,
         value: secAns.scores[idx],
-        isOverall: false
+        isHighlighted: def.highlightIndex === idx
       });
     }).join('');
-
-    cardsHtml += buildSliderCard({
-      type: 'overall',
-      index: def.questions.length,
-      label: def.overallQuestion,
-      value: secAns.overall,
-      isOverall: true
-    });
 
     container.innerHTML =
       '<div class="step-view">' +
@@ -363,7 +349,6 @@
       '<button type="button" class="btn btn-next" id="btnNext">Lanjut ke ' + escapeHtml(nextStep.label) + ' &rarr;</button>';
 
     container.querySelectorAll('.q-card').forEach(function (card) {
-      const qtype = card.getAttribute('data-qtype');
       const qidx = Number(card.getAttribute('data-qidx'));
       const slider = card.querySelector('.vol-slider');
       const pill = card.querySelector('.mood-pill');
@@ -371,11 +356,7 @@
 
       function setVal(rawVal) {
         const val = Number(rawVal);
-        if (qtype === 'overall') {
-          state.answers[secKey].overall = val;
-        } else {
-          state.answers[secKey].scores[qidx] = val;
-        }
+        state.answers[secKey].scores[qidx] = val;
         saveDraft();
 
         slider.value = val;
@@ -399,7 +380,7 @@
         updateTopProgress();
       }
 
-      const existingVal = qtype === 'overall' ? secAns.overall : secAns.scores[qidx];
+      const existingVal = secAns.scores[qidx];
       if (existingVal !== null && existingVal !== undefined) {
         const existingMood = getMood(existingVal);
         ticks.forEach(function (tb) {
@@ -412,7 +393,7 @@
       slider.addEventListener('input', function () { setVal(slider.value); });
       slider.addEventListener('change', function () { setVal(slider.value); });
       slider.addEventListener('pointerdown', function () {
-        const cur = qtype === 'overall' ? state.answers[secKey].overall : state.answers[secKey].scores[qidx];
+        const cur = state.answers[secKey].scores[qidx];
         if (cur === null || cur === undefined) {
           setVal(slider.value);
         }
@@ -440,15 +421,14 @@
   }
 
   function validateSectionUI(secKey) {
-    const ans = state.answers[secKey];
+    const scores = state.answers[secKey].scores;
     const cards = document.querySelectorAll('.q-card');
     let firstMissing = null;
     let missingCount = 0;
 
     cards.forEach(function (card) {
-      const qtype = card.getAttribute('data-qtype');
       const qidx = Number(card.getAttribute('data-qidx'));
-      const val = qtype === 'overall' ? ans.overall : ans.scores[qidx];
+      const val = scores[qidx];
       const missing = val === null || val === undefined;
       card.classList.remove('has-error');
       if (missing) {
