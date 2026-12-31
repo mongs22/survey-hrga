@@ -1,7 +1,7 @@
 (function () {
   const SURVEY_DATA = window.SURVEY_DATA;
   const API_URL = (window.SURVEY_API_URL || '').trim();
-  const DRAFT_KEY = 'hrga_survey_draft_v4';
+  const DRAFT_KEY = 'hrga_survey_draft_v5';
 
   const STEPS = [
     { id: 'intro', label: 'Identitas', short: 'Departemen', accent: '#1d4ed8', soft: '#eff6ff', border: '#bfdbfe' },
@@ -248,7 +248,7 @@
             '<div class="journey-node"><span class="journey-num">1</span><span class="journey-name">HR</span><span class="journey-sub">' + hrLen + ' slider • Wajib</span></div>' +
             '<div class="journey-node"><span class="journey-num">2</span><span class="journey-name">GS</span><span class="journey-sub">' + gsLen + ' slider • Wajib</span></div>' +
             '<div class="journey-node"><span class="journey-num">3</span><span class="journey-name">Security</span><span class="journey-sub">' + secLen + ' slider • Wajib</span></div>' +
-            '<div class="journey-node"><span class="journey-num">4</span><span class="journey-name">Masukan</span><span class="journey-sub">5 isian • Opsional</span></div>' +
+            '<div class="journey-node"><span class="journey-num">4</span><span class="journey-name">Masukan</span><span class="journey-sub">' + SURVEY_DATA.openFeedback.questions.length + ' isian • Opsional</span></div>' +
           '</div>' +
         '</section>' +
       '</div>' +

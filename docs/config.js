@@ -39,11 +39,8 @@ window.SURVEY_DATA = {
     title: 'Masukan Terbuka',
     description: 'Bagian ini bersifat opsional (tidak wajib). Ceritakan hal baik maupun saran perbaikan agar pelayanan HRGA semakin optimal.',
     questions: [
-      { id: 'keep_good', label: 'Apa yang sudah baik dari HR, GS, dan Security dan perlu dipertahankan?' },
-      { id: 'improve_hr', label: 'Apa 1 hal yang paling perlu diperbaiki dari HR?' },
-      { id: 'improve_gs', label: 'Apa 1 hal yang paling perlu diperbaiki dari General Service (GS)?' },
-      { id: 'improve_sec', label: 'Apa 1 hal yang paling perlu diperbaiki dari Security?' },
-      { id: 'other_suggestion', label: 'Saran lain untuk perusahaan?' }
+      { id: 'keep_good', label: 'Apa yang baik yang perlu dipertahankan dari service HRGA ke karyawan?' },
+      { id: 'need_improve', label: 'Apa yang perlu diperbaiki dari service HRGA ke karyawan?' }
     ]
   },
   sectionOrder: ['HR', 'GS', 'SEC'],
@@ -59,15 +56,15 @@ window.SURVEY_DATA = {
       pageTitle: 'Human Resource (HR)',
       pageDescription: 'Geser slider atau ketuk angka 1 s.d. 10 sesuai pengalaman Anda terhadap layanan HR.',
       questions: [
-        'Apakah petugas HR memberikan pelayanan dengan ramah dan sopan?',
-        'Apakah HR memberikan respons dengan cepat terhadap pertanyaan atau kebutuhan karyawan?',
+        'Apakah petugas HR memberikan pelayanan dan respons yang cepat, ramah, dan sopan terkait pertanyaan atau kebutuhan karyawan?',
         'Apakah informasi dan penjelasan yang diberikan HR mudah dipahami?',
         'Apakah HR memberikan solusi yang tepat atas permasalahan karyawan?',
         'Apakah proses administrasi HR berjalan dengan mudah dan cepat?',
         'Apakah HR memberikan pelayanan secara adil dan profesional?',
         'Apakah HR mudah dihubungi ketika karyawan membutuhkan bantuan?',
         'Apakah HR menjaga kerahasiaan informasi pribadi karyawan?',
-        'Apakah Anda merasa kebutuhan dan aspirasi karyawan diperhatikan oleh HR?',
+        'Apakah Anda merasa kebutuhan dan aspirasi karyawan diperhatikan oleh HR serta bersinergi dengan SP/IMI?',
+        'Terkait dengan employee experience, apakah keterlibatan karyawan dalam event besar/corporate seperti HUT, Halal Bihalal, dan IIA sudah sesuai?',
         'Seberapa puas Anda terhadap pelayanan HR secara keseluruhan?'
       ]
     },

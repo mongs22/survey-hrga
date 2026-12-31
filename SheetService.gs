@@ -171,9 +171,9 @@ function validateScaleValue_(val, questionLabel) {
 
 function appendSubmissionRows_(ss, parsed) {
   ss.getSheetByName(SURVEY_CONFIG.sheets.summaryAll).appendRow(buildSummaryRow_(parsed));
-  ss.getSheetByName(SURVEY_CONFIG.sheets.hr).appendRow(buildSectionRow_(parsed, 'HR', 'improve_hr'));
-  ss.getSheetByName(SURVEY_CONFIG.sheets.gs).appendRow(buildSectionRow_(parsed, 'GS', 'improve_gs'));
-  ss.getSheetByName(SURVEY_CONFIG.sheets.sec).appendRow(buildSectionRow_(parsed, 'SEC', 'improve_sec'));
+  ss.getSheetByName(SURVEY_CONFIG.sheets.hr).appendRow(buildSectionRow_(parsed, 'HR'));
+  ss.getSheetByName(SURVEY_CONFIG.sheets.gs).appendRow(buildSectionRow_(parsed, 'GS'));
+  ss.getSheetByName(SURVEY_CONFIG.sheets.sec).appendRow(buildSectionRow_(parsed, 'SEC'));
 }
 
 function buildSummaryRow_(parsed) {
@@ -196,7 +196,7 @@ function buildSummaryRow_(parsed) {
   return row;
 }
 
-function buildSectionRow_(parsed, secKey, improveFeedbackId) {
+function buildSectionRow_(parsed, secKey) {
   const row = [
     parsed.timestamp,
     parsed.department
@@ -205,9 +205,9 @@ function buildSectionRow_(parsed, secKey, improveFeedbackId) {
   parsed.sections[secKey].scores.forEach(function (s) {
     row.push(s);
   });
-  row.push(parsed.feedback.keep_good);
-  row.push(parsed.feedback[improveFeedbackId]);
-  row.push(parsed.feedback.other_suggestion);
+  SURVEY_CONFIG.openFeedback.questions.forEach(function (q) {
+    row.push(parsed.feedback[q.id]);
+  });
   row.push(parsed.submissionId);
   return row;
 }
@@ -218,9 +218,9 @@ function ensureReportSheets_(ss, forceRebuildDashboard) {
   const schemaChanged = currentSchema !== SURVEY_CONFIG.schemaVersion;
 
   setupSummaryAllSheet_(ss);
-  setupSectionSheet_(ss, SURVEY_CONFIG.sheets.hr, 'HR', 'Apa 1 hal yang paling perlu diperbaiki dari HR?');
-  setupSectionSheet_(ss, SURVEY_CONFIG.sheets.gs, 'GS', 'Apa 1 hal yang paling perlu diperbaiki dari General Service (GS)?');
-  setupSectionSheet_(ss, SURVEY_CONFIG.sheets.sec, 'SEC', 'Apa 1 hal yang paling perlu diperbaiki dari Security?');
+  setupSectionSheet_(ss, SURVEY_CONFIG.sheets.hr, 'HR');
+  setupSectionSheet_(ss, SURVEY_CONFIG.sheets.gs, 'GS');
+  setupSectionSheet_(ss, SURVEY_CONFIG.sheets.sec, 'SEC');
 
   const dashSheet = ss.getSheetByName(SURVEY_CONFIG.sheets.dashboard);
   if (forceRebuildDashboard || schemaChanged || !dashSheet || dashSheet.getLastRow() === 0) {
@@ -247,16 +247,15 @@ function setupSummaryAllSheet_(ss) {
   ensureHeaderSheet_(ss, SURVEY_CONFIG.sheets.summaryAll, headers, '#1F4E78');
 }
 
-function setupSectionSheet_(ss, sheetName, secKey, improveHeader) {
+function setupSectionSheet_(ss, sheetName, secKey) {
   const def = SECTION_DEFS[secKey];
+  const feedbackHeaders = SURVEY_CONFIG.openFeedback.questions.map(function (q) {
+    return q.label;
+  });
   const headers = ['Timestamp', 'Departemen']
     .concat(def.questions)
-    .concat([
-      'Hal yang Sudah Baik (HR, GS, Security)',
-      improveHeader,
-      'Saran Lain untuk Perusahaan',
-      'Submission ID'
-    ]);
+    .concat(feedbackHeaders)
+    .concat(['Submission ID']);
 
   ensureHeaderSheet_(ss, sheetName, headers, '#2E75B6');
 }
